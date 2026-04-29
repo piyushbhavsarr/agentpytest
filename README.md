@@ -4,7 +4,6 @@
 
 [![PyPI](https://img.shields.io/pypi/v/agentpytest)](https://pypi.org/project/agentpytest/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![CI](https://github.com/agentpytest/agentpytest/actions/workflows/test.yml/badge.svg)](https://github.com/agentpytest/agentpytest/actions)
 
 ```bash
 pip install agentpytest
