@@ -1,0 +1,62 @@
+name: publish-siblings
+
+# Manually-dispatched workflow that builds and publishes one of the reserved
+# sibling placeholder packages (agent-pytest, pytest-agent, agentpytest-core,
+# agentpytest-cli). Each sibling has its own pending publisher on PyPI; OIDC
+# authenticates against the project being uploaded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Sibling package to publish"
+        required: true
+        type: choice
+        options:
+          - agent-pytest
+          - pytest-agent
+          - agentpytest-core
+          - agentpytest-cli
+
+jobs:
+  build:
+    name: Build ${{ inputs.package }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install --upgrade pip hatch
+
+      - name: Build distribution
+        working-directory: siblings/${{ inputs.package }}
+        run: hatch build
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ inputs.package }}
+          path: siblings/${{ inputs.package }}/dist/
+
+  publish:
+    name: Publish ${{ inputs.package }} to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/${{ inputs.package }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ inputs.package }}
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
