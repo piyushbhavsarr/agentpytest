@@ -34,3 +34,8 @@ coverage.xml
 
 # Hatch
 .hatch/
+
+# MkDocs
+site/
+_site/
+.cache/

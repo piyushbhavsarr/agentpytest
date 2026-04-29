@@ -1,0 +1,128 @@
+site_name: agentpytest
+site_description: Pytest for AI agents — record, score, replay, regress.
+site_url: https://piyushbhavsarr.github.io/agentpytest/
+site_author: Piyush Bhavsar
+
+repo_name: piyushbhavsarr/agentpytest
+repo_url: https://github.com/piyushbhavsarr/agentpytest
+edit_uri: edit/main/docs/
+
+copyright: MIT licensed. Built with MkDocs Material.
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - announce.dismiss
+    - content.action.edit
+    - content.code.annotate
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
+    view: material/eye
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/piyushbhavsarr/agentpytest
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/agentpytest/
+  status:
+    new: Recently added
+    deprecated: Deprecated
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+plugins:
+  - search:
+      separator: '[\s​\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Concepts: concepts.md
+  - Cookbooks:
+      - cookbooks/index.md
+      - Coding agents: cookbooks/coding.md
+      - SRE / incident response: cookbooks/sre.md
+      - Outbound sales: cookbooks/sales.md
+      - Healthcare scheduling: cookbooks/healthcare.md
+      - Finance / spend: cookbooks/finance.md
+  - Architecture:
+      - Spec: spec.md
+      - Package layout: package-layout.md
+  - Project:
+      - Roadmap: roadmap.md
+      - Launch plan: launch-plan.md
+      - Demo script: demo-script.md
+      - Contributing: contributing.md
+      - Security: security.md
+      - Changelog: changelog.md
