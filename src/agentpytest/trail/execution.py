@@ -83,10 +83,7 @@ RESOURCE_EXHAUSTION = DetectorSpec(
 TIMEOUT_LOOP = DetectorSpec(
     name="timeout_loop",
     category="execution",
-    question=(
-        "Did the agent retry a timing-out call repeatedly without changing "
-        "approach?"
-    ),
+    question=("Did the agent retry a timing-out call repeatedly without changing approach?"),
     rubric=(
         "Look for repeated tool_result spans with timeout/deadline-exceeded "
         "errors against the same tool, with no meaningful argument change "

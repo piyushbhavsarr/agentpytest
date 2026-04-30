@@ -87,7 +87,7 @@ def _system_batch() -> str:
         "You are a strict failure-mode detector for AI-agent trajectories. "
         "You will be given a trajectory excerpt and a numbered list of yes/no "
         "questions, each with a name and a rubric. For each, decide whether "
-        "the failure is present. Respond with a JSON object: {\"results\": "
+        'the failure is present. Respond with a JSON object: {"results": '
         "{name: {flag: 0|1, reasoning: str, evidence: str, span_ids: [str]}}}. "
         "Output JSON only, no prose."
     )
@@ -105,13 +105,8 @@ def _user_single(spec: DetectorSpec, excerpt: str) -> str:
 def _user_batch(specs: Sequence[DetectorSpec], excerpt: str) -> str:
     sections = []
     for i, s in enumerate(specs, 1):
-        sections.append(
-            f"## {i}. {s.name}\nQuestion: {s.question}\nRubric: {s.rubric}"
-        )
-    return (
-        "# Detectors\n" + "\n\n".join(sections)
-        + f"\n\n# Trajectory excerpt\n{excerpt}"
-    )
+        sections.append(f"## {i}. {s.name}\nQuestion: {s.question}\nRubric: {s.rubric}")
+    return "# Detectors\n" + "\n\n".join(sections) + f"\n\n# Trajectory excerpt\n{excerpt}"
 
 
 def call_single(judge: JudgeLike, spec: DetectorSpec, excerpt: str) -> JudgedAnswer:

@@ -175,9 +175,7 @@ def test_detect_all_categories_filter() -> None:
     j = _all_yes_judge([s.name for s in ALL_SPECS if s.category == "planning"])
     fails = detect_all(_empty_traj(), judge=j, categories=["planning"])
     assert all(SPECS_BY_NAME[f.kind].category == "planning" for f in fails)
-    assert {f.kind for f in fails} == {
-        s.name for s in ALL_SPECS if s.category == "planning"
-    }
+    assert {f.kind for f in fails} == {s.name for s in ALL_SPECS if s.category == "planning"}
 
 
 def test_detect_all_empty_categories_returns_empty() -> None:
@@ -188,9 +186,7 @@ def test_detect_all_empty_categories_returns_empty() -> None:
 
 
 def test_detect_single_returns_failure_when_flagged() -> None:
-    j = _judge_returning(
-        {"flag": 1, "reasoning": "bad", "evidence": "e", "span_ids": ["a"]}
-    )
+    j = _judge_returning({"flag": 1, "reasoning": "bad", "evidence": "e", "span_ids": ["a"]})
     fn = DETECTORS["hallucination"]
     fails = fn(_toy_traj(), judge=j)
     assert len(fails) == 1
@@ -202,22 +198,16 @@ def test_detect_single_returns_failure_when_flagged() -> None:
 
 
 def test_detect_single_no_failure_when_not_flagged() -> None:
-    j = _judge_returning(
-        {"flag": 0, "reasoning": "ok", "evidence": "", "span_ids": []}
-    )
+    j = _judge_returning({"flag": 0, "reasoning": "ok", "evidence": "", "span_ids": []})
     assert DETECTORS["format_error"](_empty_traj(), judge=j) == []
 
 
 def test_detect_single_uses_cached_verdict() -> None:
-    j = _judge_returning(
-        {"flag": 1, "reasoning": "x", "evidence": "y", "span_ids": ["a"]}
-    )
+    j = _judge_returning({"flag": 1, "reasoning": "x", "evidence": "y", "span_ids": ["a"]})
     t = _toy_traj()
     DETECTORS["hallucination"](t, judge=j)
     # break the judge; cache should serve.
-    broken = Judge(
-        "mock-model", completion_fn=lambda **kw: (_ for _ in ()).throw(RuntimeError())
-    )
+    broken = Judge("mock-model", completion_fn=lambda **kw: (_ for _ in ()).throw(RuntimeError()))
     fails = DETECTORS["hallucination"](t, judge=broken)
     assert len(fails) == 1
 
@@ -369,9 +359,7 @@ def test_parse_batch_invalid_json_inside_braces() -> None:
 
 
 def test_parse_batch_coerces_bad_span_ids_in_item() -> None:
-    out = _parse_batch(
-        '{"results": {"a": {"flag": 1, "span_ids": "nope"}}}', ["a"]
-    )
+    out = _parse_batch('{"results": {"a": {"flag": 1, "span_ids": "nope"}}}', ["a"])
     assert out["a"].span_ids == []
 
 
@@ -431,15 +419,7 @@ def test_call_batch_falls_back_per_detector_on_failure() -> None:
         sys_text = kw["messages"][0]["content"]
         if "numbered list" in sys_text:
             raise RuntimeError("batch broken")
-        return {
-            "choices": [
-                {
-                    "message": {
-                        "content": json.dumps({"flag": 1, "reasoning": "r"})
-                    }
-                }
-            ]
-        }
+        return {"choices": [{"message": {"content": json.dumps({"flag": 1, "reasoning": "r"})}}]}
 
     j = Judge("m", completion_fn=_fn)
     out = call_batch(j, [SPECS_BY_NAME["hallucination"]], "x")

@@ -246,9 +246,7 @@ def detect_all(
             else:
                 # Cache via the per-detector key so future targeted calls reuse it.
                 windowed = select_window(trajectory, spec)
-                excerpt = _augment_excerpt(
-                    spec, render_excerpt(windowed, trajectory), trajectory
-                )
+                excerpt = _augment_excerpt(spec, render_excerpt(windowed, trajectory), trajectory)
                 ck = _detector_cache_key(j.model, spec, excerpt)
                 if find_cached_verdict(trajectory, ck) is None:
                     store_verdict(

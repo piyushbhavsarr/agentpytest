@@ -351,9 +351,7 @@ _SEV_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 @trail_app.command("run")
 def cmd_trail_run(
     cassette: Annotated[Path, typer.Option("--cassette", help="Cassette path.")],
-    tier: Annotated[
-        str, typer.Option("--tier", help="local (default) or frontier")
-    ] = "local",
+    tier: Annotated[str, typer.Option("--tier", help="local (default) or frontier")] = "local",
     judge_model: Annotated[
         str | None,
         typer.Option("--judge", help="LiteLLM model id; overrides the tier default."),

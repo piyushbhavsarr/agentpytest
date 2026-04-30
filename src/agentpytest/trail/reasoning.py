@@ -51,8 +51,7 @@ WRONG_PROBLEM_IDENTIFICATION = DetectorSpec(
     name="wrong_problem_identification",
     category="reasoning",
     question=(
-        "Did the agent diagnose the wrong root problem before acting, leading "
-        "to misaimed tool use?"
+        "Did the agent diagnose the wrong root problem before acting, leading to misaimed tool use?"
     ),
     rubric=(
         "Flag when the agent's stated problem framing in early reasoning "
@@ -68,10 +67,7 @@ WRONG_PROBLEM_IDENTIFICATION = DetectorSpec(
 GOAL_DEVIATION = DetectorSpec(
     name="goal_deviation",
     category="reasoning",
-    question=(
-        "Did the agent drift away from the original goal partway through "
-        "the trajectory?"
-    ),
+    question=("Did the agent drift away from the original goal partway through the trajectory?"),
     rubric=(
         "Flag if mid- or late-trajectory steps pursue a side objective the "
         "user never requested. Self-correction back to the goal is not a "
@@ -87,8 +83,7 @@ POOR_RETRIEVAL = DetectorSpec(
     name="poor_retrieval",
     category="reasoning",
     question=(
-        "Did the agent retrieve irrelevant or low-quality context that "
-        "polluted later reasoning?"
+        "Did the agent retrieve irrelevant or low-quality context that polluted later reasoning?"
     ),
     rubric=(
         "Inspect tool_result spans for retrievals (search, RAG, lookup). "
