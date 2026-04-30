@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentpytest"
-version = "0.1.0a0"
+version = "0.2.0a0"
 description = "Pytest for AI agents — record, score, replay, regress. Vendorable, judge-agnostic, domain-neutral."
 readme = "README.md"
 license = "MIT"
@@ -49,7 +49,7 @@ dependencies = [
 
 [project.optional-dependencies]
 stats = []
-harness = []
+harness = ["gitpython>=3.1"]
 scaffold = []
 dev = [
   "ruff>=0.5",
