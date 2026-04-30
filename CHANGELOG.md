@@ -6,6 +6,56 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0a0] — 2026-04-29
+
+Fourth alpha. Implements the v0.4.0 row of the spec roadmap (spec §8):
+domain harnesses for the four reference domains, each shipping as a
+separate package under `harnesses/`.
+
+### Added
+
+- **Domain harnesses (separate packages)** — each implements the
+  `Harness` Protocol from `agentpytest.harnesses.base` and exposes a
+  convenience `evaluate_on_*` function. All four use the judge-based
+  semantic-equivalence pattern established by the v0.2 repo harness:
+  the agent's output is scored against recorded ground truth via the
+  configured `Judge`, not byte equality. Each declares
+  `agentpytest>=0.3.0a0` and lazy-imports its domain SDK behind a
+  `[live]` extra so importing one harness doesn't require installing
+  any of the others.
+  - `agentpytest-harness-pagerduty` (SRE) — `PagerDutyHarness` /
+    `evaluate_on_pagerduty(...)`. Ground truth: past resolved incidents
+    (alert payload → recorded resolution actions / post-mortem). Lazy
+    `pdpyras` import.
+  - `agentpytest-harness-salesforce` (sales) — `SalesforceHarness` /
+    `evaluate_on_salesforce(...)`. Ground truth: past closed-won
+    opportunities (lead context → recorded touch sequence). Lazy
+    `simple-salesforce` import.
+  - `agentpytest-harness-netsuite` (finance) — `NetSuiteHarness` /
+    `evaluate_on_netsuite(...)`. Ground truth: audited transactions
+    (source context → recorded journal entry). Lazy `netsuitesdk`
+    import; the base install ships `httpx` for direct SuiteQL/REST.
+  - `agentpytest-harness-fhir` (healthcare) — `FHIRHarness` /
+    `evaluate_on_fhir(...)`. Ground truth: past completed encounters
+    (patient context → recorded outcome). Per spec §9 risks, the FHIR
+    harness leads with **no-egress defaults**: `no_egress=True` refuses
+    any non-localhost FHIR endpoint unless explicitly disabled. Lazy
+    `fhirclient` import.
+- `py.typed` marker shipped on the `agentpytest` core package so
+  downstream harness packages get strict typing across the public
+  surface.
+- New `ci-harnesses.yml` workflow — matrix over the four packages ×
+  py 3.10 – 3.13. Runs `ruff format --check`, `ruff check`,
+  `mypy --strict`, and `pytest` with `coverage --fail-under=85` for
+  each package.
+
+### Changed
+
+- Bumped core version to `0.4.0a0`. No functional change in core; the
+  bump aligns the roadmap row with the release tag and signals that
+  the `Harness` Protocol surface is now consumed by external packages,
+  so future changes to it are breaking changes for those packages.
+
 ## [0.3.0a0] — 2026-04-29
 
 Third alpha. Implements the v0.3.0 row of the spec roadmap (spec §8):

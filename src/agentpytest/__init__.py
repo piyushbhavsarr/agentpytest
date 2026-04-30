@@ -25,7 +25,7 @@ from .plugin import record_trajectory, trajectory_test
 from .replay import fork_from
 from .stats import regression_test
 
-__version__ = "0.3.0a0"
+__version__ = "0.4.0a0"
 
 __all__ = [
     "AgentClient",
