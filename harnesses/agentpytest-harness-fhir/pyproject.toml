@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentpytest-harness-fhir"
+version = "0.1.0a0"
+description = "FHIR healthcare harness for agentpytest — score agents against past EHR encounters with no-egress defaults."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Piyush Bhavsar" }]
+keywords = ["pytest", "ai", "agents", "fhir", "healthcare", "ehr", "evaluation"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Healthcare Industry",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+  "agentpytest>=0.3.0a0",
+  "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+live = ["fhirclient>=4.1"]
+dev = [
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "pytest>=7.4",
+  "pytest-cov>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/piyushbhavsarr/agentpytest"
+Repository = "https://github.com/piyushbhavsarr/agentpytest"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentpytest_harness_fhir"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W", "N", "SIM", "RUF"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["N802", "N803", "B011"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+files = ["src/agentpytest_harness_fhir"]
+
+[[tool.mypy.overrides]]
+module = ["fhirclient", "fhirclient.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["src/agentpytest_harness_fhir"]
+branch = true
