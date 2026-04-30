@@ -6,6 +6,8 @@ Subcommands:
 * ``regress`` — run a regression test between two run files.
 * ``replay`` — fork-and-replay a cassette at a given span (happy-path only).
 * ``probe`` — import an :class:`AgentClient` subclass and verify scorers.
+* ``init github`` — scaffold the GitHub Actions workflow + conftest (v0.2).
+* ``harness repo`` — run the repo harness against a list of merged PRs (v0.2).
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from rich.console import Console
 from rich.table import Table
 
 from .errors import AgentPytestError, ConfigError
+from .init.comment import RegressionSummary, format_pr_comment
+from .init.github import GithubInitPlan, run_github_init
 from .record import read_cassette
 from .replay import fork_from
 from .stats import regression_test
@@ -79,6 +83,13 @@ def cmd_regress(
     ] = "paired_permutation",
     alpha: Annotated[float, typer.Option("--alpha", help="Significance level.")] = 0.05,
     seed: Annotated[int, typer.Option("--seed")] = 0,
+    comment_out: Annotated[
+        Path | None,
+        typer.Option("--comment-out", help="Write a markdown PR comment to this path."),
+    ] = None,
+    run_url: Annotated[
+        str, typer.Option("--run-url", help="GH Actions run URL for the comment footer.")
+    ] = "",
 ) -> None:
     """Run a regression test and print effect size + CI alongside p-value.
 
@@ -108,6 +119,10 @@ def cmd_regress(
         "[red]YES[/red]" if result.is_regression else "[green]no[/green]",
     )
     _console.print(table)
+    if comment_out is not None:
+        body = format_pr_comment(RegressionSummary(regression=result, run_url=run_url))
+        comment_out.parent.mkdir(parents=True, exist_ok=True)
+        comment_out.write_text(body, encoding="utf-8")
     if result.is_regression:
         raise typer.Exit(code=1)
 
@@ -181,6 +196,144 @@ def cmd_probe(
     table.add_row("goal_completion", "needs final_state.attrs and judge")
     _console.print(table)
     _console.print(f"task: {task!r} (no live call performed; pass --task to record one yourself)")
+
+
+init_app = typer.Typer(
+    name="init",
+    help="Scaffolding wizards (workflow YAML, conftest, ...).",
+    no_args_is_help=True,
+    add_completion=False,
+)
+app.add_typer(init_app, name="init")
+
+
+@init_app.command("github")
+def cmd_init_github(
+    repo_root: Annotated[Path, typer.Option("--repo-root", help="Repo root.")] = Path("."),
+    default_branch: Annotated[
+        str, typer.Option("--default-branch", help="Branch the workflow gates against.")
+    ] = "main",
+    python_version: Annotated[str, typer.Option("--python-version")] = "3.12",
+    secret: Annotated[
+        list[str] | None,
+        typer.Option("--secret", help="Secret name(s) the workflow expects."),
+    ] = None,
+    force: Annotated[bool, typer.Option("--force", help="Overwrite existing files.")] = False,
+    non_interactive: Annotated[
+        bool, typer.Option("--non-interactive", help="Skip prompts (for CI tests).")
+    ] = False,
+) -> None:
+    """Generate ``.github/workflows/agentpytest.yml`` + starter conftest.
+
+    Refuses to overwrite an existing workflow without ``--force``. Prints
+    copy-pasteable ``gh secret set`` commands for any secrets the workflow
+    expects to read.
+    """
+    secrets = tuple(secret) if secret else ("ANTHROPIC_API_KEY",)
+    if not non_interactive:
+        # Light-touch prompt; default to detected branch.
+        default_branch = typer.prompt("default branch", default=default_branch)
+        python_version = typer.prompt("python version on runner", default=python_version)
+    plan = GithubInitPlan(
+        repo_root=repo_root.resolve(),
+        default_branch=default_branch,
+        python_version=python_version,
+        secrets=secrets,
+        force=force,
+    )
+    try:
+        result = run_github_init(plan)
+    except AgentPytestError as exc:
+        _console.print(f"[red]error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if result.wrote_workflow:
+        _console.print(f"[green]wrote[/green] {result.workflow_path}")
+    if result.wrote_conftest and result.conftest_path is not None:
+        _console.print(f"[green]wrote[/green] {result.conftest_path}")
+    for s in result.skipped:
+        _console.print(f"[yellow]skipped[/yellow] {s} (already exists; pass --force to overwrite)")
+
+    _console.print("\n[bold]secrets to set:[/bold]")
+    for cmd in result.secret_commands:
+        _console.print(f"  {cmd}")
+
+
+harness_app = typer.Typer(
+    name="harness",
+    help="Run a domain harness against ground-truth data.",
+    no_args_is_help=True,
+    add_completion=False,
+)
+app.add_typer(harness_app, name="harness")
+
+
+@harness_app.command("repo")
+def cmd_harness_repo(
+    repo: Annotated[Path, typer.Option("--repo", help="Path to the git repo.")],
+    pr_list: Annotated[
+        Path, typer.Option("--pr-list", help="JSON file with a list of PR records.")
+    ],
+    agent: Annotated[
+        str,
+        typer.Option(
+            "--agent",
+            help="dotted.path:callable returning a Trajectory (or None) given an AgentInvocation.",
+        ),
+    ],
+    judge_model: Annotated[
+        str, typer.Option("--judge", help="LiteLLM model id for the diff-equivalence judge.")
+    ] = "anthropic/claude-sonnet-4-6",
+    out: Annotated[
+        Path | None, typer.Option("--out", help="Write per-PR scores JSON here.")
+    ] = None,
+) -> None:
+    """Run the repo harness end-to-end and print per-PR scores.
+
+    The PR list is a JSON list of ``{number, title, body, merge_sha, files}``
+    objects; see :class:`agentpytest.harnesses.repo.PRRecord`.
+    """
+    from .harnesses.repo import PRRecord, evaluate_on_repo
+    from .judge import Judge
+
+    try:
+        raw = json.loads(pr_list.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise typer.Exit(code=2) from ConfigError(f"unreadable pr-list: {exc}")
+    if not isinstance(raw, list):
+        _console.print("[red]pr-list must be a JSON list[/red]")
+        raise typer.Exit(code=2)
+    prs = [PRRecord.model_validate(item) for item in raw]
+
+    if ":" not in agent:
+        _console.print("[red]--agent must look like 'module.path:callable'[/red]")
+        raise typer.Exit(code=2)
+    mod_path, fn_name = agent.split(":", 1)
+    try:
+        mod = importlib.import_module(mod_path)
+        agent_fn = getattr(mod, fn_name)
+    except (ImportError, AttributeError) as exc:
+        _console.print(f"[red]could not import {agent}: {exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    judge = Judge(judge_model)
+    report = evaluate_on_repo(repo, prs, agent_fn, judge=judge)
+
+    table = Table(title=f"agentpytest harness repo ({report.n_tasks} PRs)")
+    table.add_column("pr")
+    table.add_column("title")
+    table.add_column("score", justify="right")
+    table.add_column("error")
+    for r in report.per_task:
+        table.add_row(r.task_id, r.title[:60], f"{r.score.value:.3f}", r.error[:60])
+    _console.print(table)
+    _console.print(f"mean score: [bold]{report.mean_score:.3f}[/bold]")
+
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"scores": report.values(), "report": report.model_dump()}
+        out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        _console.print(f"wrote {out}")
 
 
 def main() -> None:
