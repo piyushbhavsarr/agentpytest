@@ -139,6 +139,19 @@ First run records the cassette. Future runs diff against it.
 - [Domain cookbooks](https://agentpytest.dev/cookbooks) — SRE, sales, healthcare, finance, coding
 - [CI integration](https://agentpytest.dev/ci) — GitHub Actions, GitLab, CircleCI
 
+## Domain harnesses
+
+Domain harnesses ship as **separate packages** — install only the ones
+you need. Each implements the `Harness` Protocol from
+`agentpytest.harnesses.base` and exposes a convenience `evaluate_on_*`
+function that scores agents against the recorded ground truth via the
+configured `Judge`.
+
+- [`agentpytest-harness-pagerduty`](./harnesses/agentpytest-harness-pagerduty/README.md) — SRE: past resolved incidents → recorded resolutions / post-mortems.
+- [`agentpytest-harness-salesforce`](./harnesses/agentpytest-harness-salesforce/README.md) — sales: past closed-won opportunities → recorded touch sequences.
+- [`agentpytest-harness-netsuite`](./harnesses/agentpytest-harness-netsuite/README.md) — finance: audited transactions → recorded journal entries.
+- [`agentpytest-harness-fhir`](./harnesses/agentpytest-harness-fhir/README.md) — healthcare: past completed encounters → recorded outcomes. No-egress mode is on by default.
+
 ## Examples
 
 Runnable example repos, one per domain:
