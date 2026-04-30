@@ -7,7 +7,7 @@ releases and intentionally not exported.
 
 from __future__ import annotations
 
-from . import baselines, errors, harnesses, scorers, stats
+from . import baselines, errors, harnesses, scorers, stats, trail
 from .client import AgentClient, AsyncAgentClient, LocalAgentClient
 from .judge import Judge, JudgeEnsemble
 from .models import (
@@ -25,7 +25,7 @@ from .plugin import record_trajectory, trajectory_test
 from .replay import fork_from
 from .stats import regression_test
 
-__version__ = "0.2.0a0"
+__version__ = "0.3.0a0"
 
 __all__ = [
     "AgentClient",
@@ -51,5 +51,6 @@ __all__ = [
     "regression_test",
     "scorers",
     "stats",
+    "trail",
     "trajectory_test",
 ]
