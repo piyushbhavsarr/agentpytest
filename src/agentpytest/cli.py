@@ -336,6 +336,81 @@ def cmd_harness_repo(
         _console.print(f"wrote {out}")
 
 
+trail_app = typer.Typer(
+    name="trail",
+    help="Run TRAIL failure-mode detectors against a cassette.",
+    no_args_is_help=True,
+    add_completion=False,
+)
+app.add_typer(trail_app, name="trail")
+
+
+_SEV_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+
+
+@trail_app.command("run")
+def cmd_trail_run(
+    cassette: Annotated[Path, typer.Option("--cassette", help="Cassette path.")],
+    tier: Annotated[str, typer.Option("--tier", help="local (default) or frontier")] = "local",
+    judge_model: Annotated[
+        str | None,
+        typer.Option("--judge", help="LiteLLM model id; overrides the tier default."),
+    ] = None,
+    fail_on: Annotated[
+        str,
+        typer.Option(
+            "--fail-on",
+            help="Severity at-or-above which to exit non-zero (low|medium|high|critical).",
+        ),
+    ] = "high",
+) -> None:
+    """Run every TRAIL detector and print failures grouped by severity.
+
+    Exits non-zero if any failure has severity at or above ``--fail-on``
+    (defaults to ``high``).
+    """
+    from .judge import Judge
+    from .trail import detect_all
+
+    if tier not in ("local", "frontier"):
+        _console.print(f"[red]unknown tier: {tier!r}[/red]")
+        raise typer.Exit(code=2)
+    if fail_on not in _SEV_ORDER:
+        _console.print(f"[red]unknown --fail-on: {fail_on!r}[/red]")
+        raise typer.Exit(code=2)
+
+    try:
+        traj = read_cassette(cassette)
+    except AgentPytestError as exc:
+        _console.print(f"[red]error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    judge = Judge(judge_model) if judge_model else None
+    try:
+        failures = detect_all(traj, judge=judge, tier=tier)  # type: ignore[arg-type]
+    except AgentPytestError as exc:
+        _console.print(f"[red]judge error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    table = Table(title=f"agentpytest trail run ({cassette.name})")
+    table.add_column("severity")
+    table.add_column("detector")
+    table.add_column("evidence")
+    table.add_column("spans", justify="right")
+    by_sev = sorted(failures, key=lambda f: -_SEV_ORDER[f.severity])
+    for f in by_sev:
+        ev = (f.evidence or f.judge_reasoning)[:80]
+        table.add_row(f.severity, f.kind, ev, str(len(f.span_ids)))
+    if not failures:
+        table.add_row("-", "(none)", "no failures detected", "0")
+    _console.print(table)
+    floor = _SEV_ORDER[fail_on]
+    blocking = [f for f in failures if _SEV_ORDER[f.severity] >= floor]
+    if blocking:
+        _console.print(f"[red]{len(blocking)} blocking failure(s) at >= {fail_on}[/red]")
+        raise typer.Exit(code=1)
+
+
 def main() -> None:
     """Entry point for ``python -m agentpytest`` and console scripts."""
     app()

@@ -374,6 +374,64 @@ def composite(
     return _composite
 
 
+def trail_check(
+    trajectory: Trajectory,
+    *,
+    judge: JudgeLike | None = None,
+    tier: str = "local",
+    severity_floor: str = "high",
+) -> Score:
+    """Run all TRAIL detectors and report pass/fail as a :class:`Score`.
+
+    Args:
+        trajectory: Trajectory under evaluation.
+        judge: Optional judge; defaults to the tier model.
+        tier: ``"local"`` (default, cheap) or ``"frontier"``.
+        severity_floor: Severity at or above which a failure causes the score
+            to drop to ``0.0``. One of ``"low" | "medium" | "high" | "critical"``.
+
+    Returns:
+        A :class:`Score` with ``value=1.0`` if no failure at-or-above the
+        floor was found, else ``0.0``. ``detail["failures"]`` carries the
+        full list (any severity) as plain dicts.
+
+    Raises:
+        ScorerError: If ``severity_floor`` is not one of the four levels.
+
+    Example:
+        >>> from agentpytest.models import Trajectory
+        >>> from agentpytest.judge import Judge
+        >>> j = Judge("m", completion_fn=lambda **kw: {
+        ...     "choices": [{"message": {"content": '{"results": {}}'}}]
+        ... })
+        >>> t = Trajectory.from_otel_spans([], final_output="ok", session_id="s")
+        >>> trail_check(t, judge=j).value
+        1.0
+    """
+    levels = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+    if severity_floor not in levels:
+        raise ScorerError(f"unknown severity_floor: {severity_floor!r}")
+    if tier not in ("local", "frontier"):
+        raise ScorerError(f"unknown tier: {tier!r}")
+    from .trail import detect_all
+
+    failures = detect_all(trajectory, judge=judge, tier=tier)  # type: ignore[arg-type]
+    floor = levels[severity_floor]
+    blocking = [f for f in failures if levels[f.severity] >= floor]
+    return Score(
+        value=0.0 if blocking else 1.0,
+        reasoning=(
+            f"{len(blocking)} blocking failure(s) "
+            f"(severity >= {severity_floor}); {len(failures)} total"
+        ),
+        detail={
+            "failures": [f.model_dump() for f in failures],
+            "blocking": [f.kind for f in blocking],
+        },
+        failures=failures,
+    )
+
+
 __all__ = [
     "composite",
     "dependency_order",
@@ -382,4 +440,5 @@ __all__ = [
     "redundant_call",
     "right_args",
     "right_tool",
+    "trail_check",
 ]

@@ -193,7 +193,7 @@ class Failure(BaseModel):
     kind: str
     span_ids: list[str] = Field(default_factory=list)
     evidence: str = ""
-    severity: Literal["low", "medium", "high"] = "medium"
+    severity: Literal["low", "medium", "high", "critical"] = "medium"
     judge_reasoning: str = ""
 
 

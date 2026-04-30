@@ -6,6 +6,50 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0a0] — 2026-04-29
+
+Third alpha. Implements the v0.3.0 row of the spec roadmap (spec §8):
+TRAIL failure-mode detectors and local-judge defaults.
+
+### Added
+
+- `trail` module (spec §5.6) — port of the TRAIL taxonomy as 20 detectors,
+  all driven by the `Judge` abstraction. Each detector ships a tuned rubric,
+  a structured-output schema (flag + reasoning + evidence + span_ids), runs
+  against a windowed span subset (not always the full trajectory), and emits
+  `Failure(kind, span_ids, evidence, severity, judge_reasoning)`.
+  - Reasoning failures: `hallucination`, `misinterpretation`,
+    `wrong_problem_identification`, `goal_deviation`, `poor_retrieval`,
+    `format_error`, `instruction_noncompliance`, `redundant_reasoning`.
+  - Execution failures: `bad_tool_definition`, `env_setup_failure`,
+    `http_loop`, `resource_exhaustion`, `timeout_loop`,
+    `tool_arg_hallucination`, `unnecessary_escalation`.
+  - Planning failures: `context_handling`, `orchestration_error`,
+    `tool_call_repetition`, `dropped_subtask`, `premature_termination`.
+  - `trail.detect_<name>(trajectory, *, judge=None, tier="local") -> list[Failure]`
+    for each detector.
+  - `trail.detect_all(trajectory, *, judge=None, tier="local", categories=None)`
+    issues a single batched judge call covering every detector, falling back
+    to per-detector judging if the batched response cannot be parsed. Verdicts
+    are cached on the trajectory under content-addressed keys, so re-runs are
+    free.
+  - `trail.DETECTORS` registry (name -> callable) for plugin discovery.
+  - Two judging tiers: `tier="local"` (cheap, always-on default) vs
+    `tier="frontier"` (CI gates). The tier picks a default model when no
+    `judge=` is supplied; users override per call.
+- `scorers.trail_check(trajectory, *, judge, tier, severity_floor)` —
+  pytest-friendly wrapper returning a `Score` whose value is `1.0` iff no
+  failure at-or-above `severity_floor` (default `"high"`) was detected.
+- CLI: `agentpytest trail run --cassette X [--tier local|frontier]
+  [--judge model] [--fail-on high]` — runs all detectors, prints a
+  severity-grouped table, exits non-zero on blocking failures.
+
+### Changed
+
+- `Failure.severity` now accepts `"critical"` in addition to `"low"`,
+  `"medium"`, `"high"` (spec §10 engineering bar).
+- Public `agentpytest` namespace exports the `trail` submodule.
+
 ## [0.2.0a0] — 2026-04-29
 
 Second alpha. Implements the v0.2.0 row of the spec roadmap (spec §8):
